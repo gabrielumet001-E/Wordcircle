@@ -1,0 +1,666 @@
+meta name="viewport" content="width=device-width">
+<style>
+body { background: navy; color: white; text-align: center }
+.word { font-size: 32px; margin: 6px }
+#circle { position: relative; width: 260px; height: 260px;
+  margin: auto; border-radius: 50%; background: lightblue }
+#circle button { position: absolute; width: 60px;
+  height:  border-radius: 50%; background: lightblue }
+#circle button { position: absolute; width: 60px;
+  height: 60px; font-size: 30px }
+</style>
+
+<h1>Gabriel's Word Circle</h1>
+<div class="word" id="SEA">⬜⬜⬜</div>
+<div class="word" id="TEA">⬜⬜⬜</div>
+<div class="word" id="MEAT">⬜⬜⬜⬜</div>
+<div class="word" id="STEAM">⬜⬜⬜⬜⬜</div>
+<h2 id="guess">Tap letters</h2>
+
+<div id="circle">
+<button style="left:100px; top:10px" onclick="pick(this)">T</button>
+<button style="left:185px; top:80px" onclick="pick(this)">A</button>
+<button style="left:150px; top:175px" onclick="pick(this)">S</button>
+<button style="left:50px; top:175px" onclick="pick(this)">E</button>
+<button style="left:15px; top:80px" onclick="pick(this)">M</button>
+</div>
+<p><button style="font-size:30px" onclick="check()">Check</button></p>
+
+<script>
+let word = "";
+function pick(letter) {
+  word = word + letter.textContent;
+  letter.disabled = true;
+  guess.textContent = word;
+}
+function check() {
+  let box = document.getElementById(word);
+  if (box && box.className == "word") box.textContent = word;
+  else alert("Try again");
+  word = "";
+  guess.textContent = "Tap letters";
+  document.querySelectorAll("#circle button")
+    .forEach(b => b.disabled = false);
+  let boxes = [...document.querySelectorAll(".word")];
+  if (boxes.every(b => b.textContent == b.id))
+    {
+  guess.textContent = "You win! 🏆";
+  for (let i = 0; i < 40; i++) {
+    let f = document.createElement("div");
+    f.textContent = "🌸";
+    f.style.cssText = "position:fixed; top:-50px; font-size:30px";
+    f.style.left = Math.random() * 90 + "%";
+    document.body.appendChild(f);
+    f.animate(
+      { transform: "translateY(110vh) rotate(360deg)" },
+      { duration: 2000 + Math.random() * 2000,
+        delay: Math.random() * 1500, fill: "forwards" }
+    ).onfinish = () => f.remove();
+  }
+    }
+}
+</script>
+<style>
+#circle button { border-radius: 50%; border: 3px solid orange;
+  background: gold; color: navy; font-weight: bold }
+p button { border-radius: 30px; border: none; padding: 8px 30px;
+  background: orange; color: white }
+.word span { display: inline-block; vertical-align: top;
+  width: 44px; height: 44px; line-height: 44px; margin: 2px;
+  border-radius: 10px; background: white; color: navy;
+  font-weight: bold }
+</style>
+
+<script>
+function drawTiles() {
+  document.querySelectorAll(".word").forEach(box => {
+    let found = box.textContent == box.id;
+    box.innerHTML = [...box.id]
+      .map(c => "<span>" + (found ? c : "") + "</span>")
+      .join("");
+  });
+}
+let oldCheck = check;
+check = function () { oldCheck(); drawTiles(); };
+drawTiles();
+</script>
+<script>
+let ring = document.getElementById("circle");
+let letters = ring.querySelectorAll("button");
+let used = [];
+ring.style.touchAction = "none";
+ring.style.userSelect = "none";
+letters.forEach(b => b.onclick = null);
+document.querySelector('[onclick="check()"]').hidden = true;
+
+function slide(e) {
+  let b = document.elementFromPoint(e.clientX, e.clientY);
+  if (b && b.parentNode == ring && !used.includes(b)) {
+    used.push(b);
+    b.style.background = "white";
+    word += b.textContent;
+    guess.textContent = word;
+  }
+}
+
+function buzz() {
+  let audio = new AudioContext();
+  let sound = audio.createOscillator();
+  sound.type = "square";
+  sound.frequency.value = 150;
+  sound.connect(audio.destination);
+  sound.start();
+  sound.stop(audio.currentTime + 0.3);
+  sound.onended = () => audio.close();
+}
+
+ring.onpointerdown = e => {
+  ring.setPointerCapture(e.pointerId);
+  used = [];
+  word = "";
+  slide(e);
+};
+ring.onpointermove = e => { if (used.length) slide(e); };
+ring.onpointerup = ring.onpointercancel = () => {
+  if (!used.length) return;
+  used = [];
+  letters.forEach(b => b.style.background = "");
+  if (document.getElementById(word)) check();
+  else {
+    buzz();
+    word = "";
+    guess.textContent = "Try again";
+  }
+};
+</script>
+<script>
+let bonus = ["SAT", "EAT", "ATE", "MAT", "SET", "MET", "SEAT",
+  "EAST", "MATE", "TEAM", "SEAM", "SAME", "TAME", "MAST", "TEAS", "EATS"];
+let found = [];
+
+ring.onpointerup = ring.onpointercancel = () => {
+  if (!used.length) return;
+  used = [];
+  letters.forEach(b => b.style.background = "");
+  if (document.getElementById(word)) check();
+  else if (found.includes(word)) {
+    guess.textContent = "Already found";
+    word = "";
+  } else if (bonus.includes(word)) {
+    found.push(word);
+    guess.textContent = "Bonus word: " + word + " ⭐";
+    word = "";
+  } else {
+    buzz();
+    word = "";
+    guess.textContent = "Try again";
+  }
+};
+</script>
+<script>
+let bonus = ["SAT", "EAT", "ATE", "MAT", "SET", "MET", "SEAT",
+  "EAST", "MATE", "TEAM", "SEAM", "SAME", "TAME", "MAST", "TEAS", "EATS"];
+let found = [];
+
+ring.onpointerup = ring.onpointercancel = () => {
+  if (!used.length) return;
+  used = [];
+  letters.forEach(b => b.style.background = "");
+  if (document.getElementById(word)) check();
+  else if (found.includes(word)) {
+    guess.textContent = "Already found";
+    word = "";
+  } else if (bonus.includes(word)) {
+    found.push(word);
+    guess.textContent = "Bonus word: " + word + " ⭐";
+    word = "";
+  } else {
+    buzz();
+    word = "";
+    guess.textContent = "Try again";
+  }
+};
+</script>
+<script>
+let coins = 0;
+try { coins = Number(localStorage.getItem("coins")) || 0; } catch (e) {}
+let purse = document.createElement("div");
+purse.style.cssText = "position:fixed; top:8px; left:8px; z-index:10;" +
+  "background:gold; color:navy; font-weight:bold; font-size:22px;" +
+  "padding:4px 12px; border-radius:20px";
+document.body.appendChild(purse);
+
+function showCoins() {
+  purse.textContent = "🪙 " + coins;
+  try { localStorage.setItem("coins", coins); } catch (e) {}
+}
+showCoins();
+
+function ding() {
+  let audio = new AudioContext();
+  [660, 880].forEach((hz, i) => {
+    let s = audio.createOscillator();
+    s.frequency.value = hz;
+    s.connect(audio.destination);
+    s.start(audio.currentTime + i * 0.12);
+    s.stop(audio.currentTime + i * 0.12 + 0.15);
+  });
+  setTimeout(() => audio.close(), 600);
+}
+
+function flyCoin(amount) {
+  let c = document.createElement("div");
+  c.textContent = "🪙";
+  c.style.cssText = "position:fixed; font-size:30px; z-index:10";
+  document.body.appendChild(c);
+  c.animate(
+    { left: ["45%", "10px"], top: ["40%", "8px"] },
+    { duration: 800, fill: "forwards" }
+  ).onfinish = () => {
+    c.remove();
+    coins += amount;
+    showCoins();
+  };
+}
+
+let checkBefore = check;
+check = function () {
+  let boxes = [...document.querySelectorAll(".word")];
+  let wasWon = boxes.every(b => b.textContent == b.id);
+  checkBefore();
+  let isWon = boxes.every(b => b.textContent == b.id);
+  if (!wasWon && isWon) { ding(); flyCoin(20); }
+};
+
+ring.onpointerup = ring.onpointercancel = () => {
+  if (!used.length) return;
+  used = [];
+  letters.forEach(b => b.style.background = "");
+  if (document.getElementById(word)) check();
+  else if (found.includes(word)) {
+    guess.textContent = "Already found";
+    word = "";
+  } else if (bonus.includes(word)) {
+    found.push(word);
+    guess.textContent = "Bonus word: " + word + " ⭐";
+    ding();
+    flyCoin(5);
+    word = "";
+  } else {
+    buzz();
+    word = "";
+    guess.textContent = "Try again";
+  }
+};
+</script>
+<style>
+body { padding-top: 40px }
+</style>
+<script>
+
+function showLevel() {
+  tag.textContent = "⭐ Level " + level;
+}
+showLevel();
+
+let goLevel2 = next.firstChild.onclick;
+next.firstChild.onclick = function () {
+  goLevel2();
+  showLevel();
+}
+
+</script>
+<script>
+let next = document.createElement("p");
+next.innerHTML = '<button style="font-size:30px">Level 2</button>';
+next.hidden = true;
+document.body.appendChild(next);
+
+let level = 1;
+let check1 = check;
+check = function () {
+  check1();
+  let boxes = [...document.querySelectorAll(".word")];
+  if (level == 1 && boxes.every(b => b.textContent == b.id))
+    next.hidden = false;
+};
+
+next.firstChild.onclick = function () {
+  level = 2;
+  next.hidden = true;
+  let words = ["ART", "HAT", "HEAR", "HEART"];
+  document.querySelectorAll(".word").forEach((box, i) => {
+    box.id = words[i];
+    box.textContent = "";
+  });
+  document.querySelectorAll("#circle button")
+    .forEach((b, i) => b.textContent = "RHTEA"[i]);
+  bonus = ["EAR", "ERA", "ARE", "EAT", "ATE", "TEA", "RAT", "TAR",
+    "HER", "RATE", "TEAR", "HATE", "HEAT", "HARE", "TARE", "EARTH",
+    "HATER", "RHEA"];
+  found = [];
+  word = "";
+  guess.textContent = "Level 2: tap letters";
+  drawTiles();
+};
+           </script>
+           <script>
+             
+tag.style.cssText = "position:fixed; top:8px; right:8px; z-index:10;" +
+  "background:orange; color:white; font-weight:bold; font-size:22px;" +
+  "padding:4px 12px; border-radius:20px";
+document.body.appendChild(tag);
+
+function showLevel() {
+  tag.textContent = "⭐ Level " + level;
+}
+showLevel();
+
+let goLevel2 = next.firstChild.onclick;
+next.firstChild.onclick = function () {
+  goLevel2();
+  showLevel();
+};
+           </script>
+           <script>
+{
+  let badge = document.createElement("div");
+  badge.style.cssText = "position:fixed; top:8px; right:8px; z-index:10;" +
+    "background:orange; color:white; font-weight:bold; font-size:22px;" +
+    "padding:4px 12px; border-radius:20px";
+  document.body.appendChild(badge);
+
+  setInterval(() => {
+    let first = document.querySelector(".word");
+    let n = first && first.id == "ART" ? 2 : 1;
+    badge.textContent = "⭐ Level " + n;
+  }, 300);
+}
+           </script>
+           <script>
+let hinted = {};
+
+drawTiles = function () {
+  document.querySelectorAll(".word").forEach(box => {
+    let found = box.textContent == box.id;
+    box.innerHTML = [...box.id].map((c, i) =>
+      "<span>" + (found || (hinted[box.id] && i == 0) ? c : "") + "</span>"
+    ).join("");
+  });
+};
+
+let hintHolder = document.createElement("p");
+hintHolder.innerHTML =
+  '<button style="font-size:24px; border-radius:30px; border:none;' +
+  'padding:8px 24px; background:gold; color:navy">💡 Hint (30 🪙)</button>';
+document.body.appendChild(hintHolder);
+
+hintHolder.firstChild.onclick = function () {
+  if (coins < 30) {
+    guess.textContent = "Not enough coins";
+    return;
+  }
+  let box = [...document.querySelectorAll(".word")]
+    .find(b => b.textContent != b.id && !hinted[b.id]);
+  if (!box) {
+    guess.textContent = "No more hints";
+    return;
+  }
+  coins -= 30;
+  showCoins();
+  hinted[box.id] = true;
+  drawTiles();
+  guess.textContent = "Hint: " + box.id.length + "-letter word";
+};
+           </script>
+           <script>
+{
+  
+  let audio = null, timer = null, step = 0;
+
+  let holder = document.createElement("p");
+  holder.innerHTML =
+    '<button style="font-size:24px; border-radius:30px; border:none;' +
+    'padding:8px 24px; background:white; color:navy">🎵 Music: Off</button>';
+  document.body.appendChild(holder);
+  let btn = holder.firstChild;
+
+  function playNote() {
+    let s = audio.createOscillator();
+    let g = audio.createGain();
+    s.type = "triangle";
+    s.frequency.value = notes[step % notes.length];
+    g.gain.setValueAtTime(0.08, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.4);
+    s.connect(g);
+    g.connect(audio.destination);
+    s.start();
+    s.stop(audio.currentTime + 0.4);
+    step++;
+  }
+
+  btn.onclick = function () {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+      audio.close();
+      audio = null;
+      btn.textContent = "🎵 Music: Off";
+    } else {
+      audio = new AudioContext();
+      timer = setInterval(playNote, 450);
+      btn.textContent = "🎵 Music: On";
+    }
+  };
+}
+      </script>
+      <script>
+{
+  let audio = null, timer = null, step = 0, nextTime = 0;
+  let gap = 0.2;
+  let melody = [523,0,392,523,659,0,523,392,
+                440,0,523,440,659,0,523,440,
+                349,0,440,523,698,0,523,440,
+                392,0,494,587,784,0,587,494];
+  let bass = [131, 110, 87, 98];
+
+  let holder = document.createElement("p");
+  holder.innerHTML =
+    '<button style="font-size:24px; border-radius:30px; border:none;' +
+    'padding:8px 24px; background:white; color:navy">🎵 Music: Off</button>';
+  document.body.appendChild(holder);
+  let btn = holder.firstChild;
+
+  function tone(type, hz, when, length, vol) {
+    let s = audio.createOscillator();
+    let g = audio.createGain();
+    s.type = type;
+    s.frequency.value = hz;
+    g.gain.setValueAtTime(vol, when);
+    g.gain.exponentialRampToValueAtTime(0.001, when + length);
+    s.connect(g);
+    g.connect(audio.destination);
+    s.start(when);
+    s.stop(when + length);
+  }
+
+  function kick(when) {
+    let s = audio.createOscillator();
+    let g = audio.createGain();
+    s.frequency.setValueAtTime(150, when);
+    s.frequency.exponentialRampToValueAtTime(40, when + 0.12);
+    g.gain.setValueAtTime(0.25, when);
+    g.gain.exponentialRampToValueAtTime(0.001, when + 0.15);
+    s.connect(g);
+    g.connect(audio.destination);
+    s.start(when);
+    s.stop(when + 0.15);
+  }
+
+  function hat(when) {
+    let len = Math.floor(audio.sampleRate * 0.05);
+    let buf = audio.createBuffer(1, len, audio.sampleRate);
+    let data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    let src = audio.createBufferSource();
+    src.buffer = buf;
+    let filter = audio.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = 7000;
+    let g = audio.createGain();
+    g.gain.value = 0.06;
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(audio.destination);
+    src.start(when);
+  }
+
+  function schedule() {
+    while (nextTime < audio.currentTime + 0.3) {
+      let i = step % 32;
+      let bar = Math.floor(i / 8);
+      let beat = i % 8;
+      if (melody[i]) tone("square", melody[i], nextTime, gap * 1.5, 0.05);
+      if (beat % 2 == 0)
+        tone("triangle", bass[bar] * (beat == 4 ? 2 : 1), nextTime, gap * 1.8, 0.18);
+      if (beat % 4 == 0) kick(nextTime);
+      if (beat % 2 == 1) hat(nextTime);
+      nextTime += gap;
+      step++;
+    }
+  }
+
+  btn.onclick = function () {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+      audio.close();
+      audio = null;
+      btn.textContent = "🎵 Music: Off";
+    } else {
+      audio = new AudioContext();
+      step = 0;
+      nextTime = audio.currentTime + 0.1;
+      timer = setInterval(schedule, 50);
+      btn.textContent = "🎵 Music: On";
+    }
+  };
+}
+      </script>
+      <script>
+{
+  
+
+  function cheer(text) {
+    let pop = document.createElement("div");
+    pop.textContent = text;
+    pop.style.cssText = "position:fixed; top:38%; left:0; width:100%;" +
+      "text-align:center; font-size:56px; font-weight:bold;" +
+      "color:gold; z-index:10; pointer-events:none";
+    document.body.appendChild(pop);
+    pop.animate(
+      [{ transform: "scale(0.5)", opacity: 0 },
+       { transform: "scale(1.2)", opacity: 1, offset: 0.3 },
+       { transform: "scale(1)", opacity: 1, offset: 0.7 },
+       { transform: "scale(1)", opacity: 0 }],
+      { duration: 1500 }
+    ).onfinish = () => pop.remove();
+    try {
+      speechSynthesis.cancel();
+      speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    } catch (e) {}
+  }
+
+  let checkBeforePraise = check;
+  check = function () {
+    let box = document.getElementById(word);
+    let isNew = box && box.className == "word" && box.textContent != box.id;
+    checkBeforePraise();
+    if (isNew) {
+      let done = [...document.querySelectorAll(".word")]
+        .filter(b => b.textContent == b.id).length;
+      cheer(praise[Math.min(done, 4) - 1]);
+    }
+  };
+}
+      </script>
+      <script>
+{
+  let praise = ["Good!", "Great!", "Excellent!", "Amazing!"];
+  let canSpeak = "speechSynthesis" in window;
+  if (canSpeak) speechSynthesis.getVoices();
+
+  function speak(text) {
+    if (!canSpeak) return false;
+    let u = new SpeechSynthesisUtterance(text);
+    let v = speechSynthesis.getVoices().find(x => x.lang.startsWith("en"));
+    if (v) u.voice = v;
+    u.lang = "en-US";
+    u.pitch = 1.2;
+    u.volume = 1;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    return true;
+  }
+
+  function cheer(text) {
+    let pop = document.createElement("div");
+    pop.textContent = text;
+    pop.style.cssText = "position:fixed; top:38%; left:0; width:100%;" +
+      "text-align:center; font-size:56px; font-weight:bold;" +
+      "color:gold; z-index:10; pointer-events:none";
+    document.body.appendChild(pop);
+    pop.animate(
+      [{ transform: "scale(0.5)", opacity: 0 },
+       { transform: "scale(1.2)", opacity: 1, offset: 0.3 },
+       { transform: "scale(1)", opacity: 1, offset: 0.7 },
+       { transform: "scale(1)", opacity: 0 }],
+      { duration: 1500 }
+    ).onfinish = () => pop.remove();
+    speak(text);
+  }
+
+  let checkBeforePraise = check;
+  check = function () {
+    let box = document.getElementById(word);
+    let isNew = box && box.className == "word" && box.textContent != box.id;
+    checkBeforePraise();
+    if (isNew) {
+      let done = [...document.querySelectorAll(".word")]
+        .filter(b => b.textContent == b.id).length;
+      cheer(praise[Math.min(done, 4) - 1]);
+    }
+  };
+
+  let holder = document.createElement("p");
+  holder.innerHTML =
+    '<button style="font-size:24px; border-radius:30px; border:none;' +
+    'padding:8px 24px; background:white; color:navy">🔊 Test voice</button>';
+  document.body.appendChild(holder);
+  holder.firstChild.onclick = function () {
+    if (!speak("Good")) guess.textContent = "No voice in this window";
+  };
+}
+      </script>
+      <script>
+{
+  let soundOn = true;
+  try { if (localStorage.getItem("sound") == "off") soundOn = false; } catch (e) {}
+  try {
+    let bg = localStorage.getItem("bg");
+    if (bg) document.body.style.background = bg;
+  } catch (e) {}
+
+  let RealAudio = window.AudioContext;
+  let contexts = [];
+  window.AudioContext = function () {
+    let ctx = new RealAudio();
+    contexts.push(ctx);
+    if (!soundOn) ctx.suspend();
+    return ctx;
+  };
+
+  function applySound() {
+    contexts = contexts.filter(c => c.state != "closed");
+    contexts.forEach(c => {
+      let p = soundOn ? c.resume() : c.suspend();
+      if (p) p.catch(() => {});
+    });
+  }
+
+  let gear = document.createElement("button");
+  gear.textContent = "⚙️";
+  gear.style.cssText = "position:fixed; top:8px; left:50%;" +
+    "transform:translateX(-50%); z-index:10; font-size:22px;" +
+    "border:none; border-radius:50%; width:44px; height:44px;" +
+    "background:white";
+  document.body.appendChild(gear);
+
+  let look = "font-size:20px; border:none; border-radius:30px;" +
+    "padding:10px 24px; color:white; margin:6px; background:";
+  let panel = document.createElement("div");
+  panel.style.cssText = "display:none; position:fixed; top:0; left:0;" +
+    "width:100%; height:100%; z-index:20;" +
+    "background:rgba(0,0,0,0.7); align-items:center;" +
+    "justify-content:center";
+  panel.innerHTML =
+    '<div style="background:white; color:navy; width:80%;' +
+    'max-width:320px; padding:20px; border-radius:20px;' +
+    'text-align:center">' +
+    '<h2 style="margin:0 0 10px">⚙️ Settings</h2>' +
+    '<div><button class="s1" style="' + look + 'orange"></button></div>' +
+    '<div style="margin-top:10px">Background colour</div>' +
+    '<div class="cols"></div>' +
+    '<div><button class="s2" style="' + look + 'orange">' +
+    'Reset coins to 0</button></div>' +
+    '<div><button class="s3" style="' + look + 'gray">Close</button></div>' +
+    '</div>';
+  document.body.appendChild(panel);
+
+  let s1 = panel.querySelector(".s1");
+  let s2 = panel.querySelector(".s2");
+  let s3 = panel.querySelector(".s3");
+  let cols = panel.querySelector(".cols");
+
+  function showSound() {
+    s1.textContent = soundOn ? "🔊 All sounds: On
