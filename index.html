@@ -663,4 +663,72 @@ hintHolder.firstChild.onclick = function () {
   let cols = panel.querySelector(".cols");
 
   function showSound() {
-    s1.textContent = soundOn ? "🔊 All sounds: On
+      s1.textContent = soundOn ? "🔊 All sounds: On" : "🔇 All sounds: Off";
+  }
+  s1.onclick = function () {
+    soundOn = !soundOn;
+    try { localStorage.setItem("sound", soundOn ? "on" : "off"); } catch (e) {}
+    applySound();
+    showSound();
+  };
+
+  ["navy", "purple", "darkgreen", "maroon", "black"].forEach(c => {
+    let dot = document.createElement("button");
+    dot.style.cssText = "width:40px; height:40px; border-radius:50%;" +
+      "margin:6px; border:3px solid #ccc; background:" + c;
+    dot.onclick = () => {
+      document.body.style.background = c;
+      try { localStorage.setItem("bg", c); } catch (e) {}
+    };
+    cols.appendChild(dot);
+  });
+
+  let sure = false;
+  s2.onclick = function () {
+    if (!sure) {
+      sure = true;
+      s2.textContent = "Sure? Tap again";
+      setTimeout(() => {
+        sure = false;
+        s2.textContent = "Reset coins to 0";
+      }, 3000);
+    } else {
+      sure = false;
+      coins = 0;
+      showCoins();
+      s2.textContent = "Coins reset ✅";
+    }
+  };
+
+  gear.onclick = () => { showSound(); panel.style.display = "flex"; };
+  s3.onclick = () => { panel.style.display = "none"; };
+}
+</script>
+
+<script>
+{
+  let panel = [...document.querySelectorAll("div")].find(d =>
+    d.style.position == "fixed" && d.textContent.startsWith("⚙️ Settings"));
+  let musicButtons = [...document.querySelectorAll("button")]
+    .filter(b => b.textContent.includes("Music:"));
+
+  if (panel && musicButtons.length) {
+    let keep = musicButtons.pop();
+    musicButtons.forEach(b => b.parentNode.remove());
+    keep.style.background = "orange";
+    keep.style.color = "white";
+    keep.style.margin = "6px";
+    let box = panel.firstChild;
+    let closeRow = panel.querySelector(".s3").parentNode;
+    let row = document.createElement("div");
+    row.appendChild(keep);
+    box.insertBefore(row, closeRow);
+  }
+}
+</script>
+
+<script>
+document.querySelectorAll("button").forEach(b => {
+  if (b.textContent.includes("Test voice")) b.parentNode.remove();
+});
+</script>
